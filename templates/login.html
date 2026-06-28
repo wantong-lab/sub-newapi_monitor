@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>管理员登录 · 渠道监控</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-panel" aria-labelledby="loginTitle">
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 13h3l2.5 6 4-14 2.5 8H21"></path>
+          </svg>
+        </span>
+        <div>
+          <p class="eyebrow">管理员入口</p>
+          <h1 id="loginTitle">渠道监控</h1>
+        </div>
+      </div>
+
+      <p class="lead login-lead">请输入管理员密码后进入系统。未登录时无法访问仪表盘和站点信息。</p>
+
+      <form method="post" action="/login" class="login-form">
+        <label>
+          管理员密码
+          <input type="password" name="password" required autofocus placeholder="请输入管理员密码" autocomplete="current-password">
+        </label>
+        {% if error %}
+          <p class="error">{{ error }}</p>
+        {% endif %}
+        <div class="login-actions">
+          <button class="primary" type="submit">登录</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

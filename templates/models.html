@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% set title = "渠道模型监控" %}
+{% block content %}
+{% set model_total = model_groups|length %}
+{% set normal = model_groups|selectattr("status", "equalto", "ok")|list|length %}
+{% set slow = model_groups|selectattr("status", "equalto", "degraded")|list|length %}
+
+<section class="page-head model-head">
+  <div>
+    <h1>渠道模型监控</h1>
+  </div>
+  <div class="actions">
+    <form method="post" action="/models/refresh-all" class="inline-form" data-async-model-refresh>
+      <button class="btn" type="submit">刷新全部模型</button>
+    </form>
+    <a class="button-link primary" href="/model-configs">模型配置</a>
+  </div>
+</section>
+
+<div id="model-content">
+<section class="model-summary" aria-label="模型监控汇总">
+  <article class="model-summary-card">
+    <span>监控模型</span>
+    <strong class="mono">{{ model_total }}</strong>
+  </article>
+  <article class="model-summary-card">
+    <span>渠道实例</span>
+    <strong class="mono">{{ channel_count }}</strong>
+  </article>
+  <article class="model-summary-card">
+    <span>运行正常</span>
+    <strong class="mono">{{ normal }}</strong>
+  </article>
+  <article class="model-summary-card">
+    <span>响应偏慢</span>
+    <strong class="mono">{{ slow }}</strong>
+  </article>
+  <article class="model-summary-card">
+    <span>平均可用率</span>
+    <strong class="mono">{% if avg_availability is not none %}{{ "%.2f"|format(avg_availability) }}%{% else %}-{% endif %}</strong>
+  </article>
+</section>
+
+<section class="model-board model-board-grouped" aria-label="渠道模型状态">
+  {% for model in model_groups %}
+  <article class="model-card model-card-{{ model.status }}" data-model-card>
+    <div class="model-card-head">
+      <div class="model-identity">
+        <span class="provider-mark" aria-hidden="true">MO</span>
+        <div>
+          <h2>{{ model.model }}</h2>
+          <div class="model-meta">
+            <span>stream probe</span>
+            <span>{{ model.channel_groups|length }} 个分组</span>
+            <span>{{ model.channel_count }} 个渠道</span>
+          </div>
+        </div>
+      </div>
+      {% if model.status == "ok" %}
+        <span class="model-status ok">正常</span>
+      {% elif model.status == "degraded" %}
+        <span class="model-status warn">波动</span>
+      {% elif model.status == "unknown" %}
+        <span class="model-status">待探测</span>
+      {% else %}
+        <span class="model-status bad">异常</span>
+      {% endif %}
+    </div>
+
+    <div class="model-metrics">
+      <div>
+        <span>平均对话延迟</span>
+        <strong class="mono">{{ model.latency_ms if model.latency_ms is not none else "-" }}{% if model.latency_ms is not none %}<small>ms</small>{% endif %}</strong>
+      </div>
+      <div>
+        <span>平均端点 PING</span>
+        <strong class="mono">{{ model.ping_ms if model.ping_ms is not none else "-" }}{% if model.ping_ms is not none %}<small>ms</small>{% endif %}</strong>
+      </div>
+    </div>
+
+    <div class="availability-line">
+      <span>近 60 次可用率</span>
+      <strong class="mono">{% if model.availability is not none %}{{ "%.2f"|format(model.availability) }}%{% else %}-{% endif %}</strong>
+    </div>
+
+    <div class="channel-groups">
+      {% for group in model.channel_groups %}
+      <section class="channel-group" aria-label="{{ model.model }} {{ group.name }}">
+        <div class="channel-group-head">
+          <h3>{{ group.name }}</h3>
+          <span>{{ group.channels|length }} 个渠道</span>
+        </div>
+        <div class="channel-list">
+          <div class="channel-row channel-row-head" aria-hidden="true">
+            <span>渠道</span>
+            <span>倍率</span>
+            <span>对话延迟</span>
+            <span>PING</span>
+            <span>可用率</span>
+            <span>状态</span>
+            <span>操作</span>
+          </div>
+          {% for channel in group.channels %}
+          <div class="channel-row" data-channel-row>
+            <span class="channel-site">{{ channel.site }}</span>
+            <span class="rate-chip">{{ channel.rate }} 倍率</span>
+            <span class="channel-metric mono">{{ channel.latency_ms if channel.latency_ms is not none else "-" }}{% if channel.latency_ms is not none %}ms{% endif %}</span>
+            <span class="channel-metric mono">{{ channel.ping_ms if channel.ping_ms is not none else "-" }}{% if channel.ping_ms is not none %}ms{% endif %}</span>
+            <span class="channel-metric mono">{% if channel.availability is not none %}{{ "%.2f"|format(channel.availability) }}%{% else %}-{% endif %}</span>
+            {% if channel.status == "ok" %}
+              <span class="channel-state ok">可用</span>
+            {% elif channel.status == "degraded" %}
+              <span class="channel-state warn">波动</span>
+            {% elif channel.status == "unknown" %}
+              <span class="channel-state">待探测</span>
+            {% else %}
+              <span class="channel-state bad">异常</span>
+            {% endif %}
+            <form method="post" action="/models/{{ channel.config_id }}/refresh" class="inline-form channel-refresh" data-async-model-refresh>
+              <button type="submit" class="btn btn-refresh secondary" title="刷新这个渠道">刷新</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+
+    <div class="history-head">
+      <span>近 60 次记录</span>
+      <span>每 {{ probe_interval }} 秒探测</span>
+    </div>
+    <div class="health-strip" aria-label="{{ model.model }} 近 60 次检测记录">
+      {% for point in model.history %}
+        <span class="health-point health-{{ point }}" aria-hidden="true"></span>
+      {% endfor %}
+    </div>
+    <div class="history-scale">
+      <span>PAST</span>
+      <span>NOW</span>
+    </div>
+  </article>
+  {% else %}
+  <section class="card empty-models">
+    <h2 class="panel-title">还没有模型探测配置</h2>
+    <p class="panel-note">先在模型配置中绑定模型、分组、渠道和倍率，然后再刷新探测。</p>
+    <a class="button-link primary" href="/model-configs/new">新增模型配置</a>
+  </section>
+  {% endfor %}
+</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const modelContent = document.querySelector("#model-content");
+  const pollDelayMs = 700;
+
+  async function reloadModels() {
+    const response = await fetch("/models", {
+      headers: {"X-Requested-With": "fetch"},
+    });
+    if (!response.ok) {
+      throw new Error("刷新模型状态失败");
+    }
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const nextContent = doc.querySelector("#model-content");
+    if (!nextContent || !modelContent) return;
+    modelContent.innerHTML = nextContent.innerHTML;
+  }
+
+  function delay(ms) {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+
+  function setProbeState(form, enabled) {
+    const button = form.querySelector("button");
+    const row = form.closest("[data-channel-row]");
+    const card = form.closest("[data-model-card]");
+    const allCards = form.action.endsWith("/refresh-all")
+      ? document.querySelectorAll("[data-model-card]")
+      : [];
+    const targets = row ? [row] : [...allCards];
+
+    form.dataset.probing = enabled ? "true" : "false";
+    if (button) {
+      if (!button.dataset.idleText) button.dataset.idleText = button.textContent;
+      button.disabled = enabled;
+      button.classList.toggle("is-loading", enabled);
+      button.textContent = enabled ? "探测" : button.dataset.idleText;
+    }
+    if (card && row) card.classList.toggle("is-probing", enabled);
+    targets.forEach((target) => target.classList.toggle("is-probing", enabled));
+  }
+
+  async function waitForProbeTask(taskId) {
+    if (!taskId) return;
+    const started = Date.now();
+    while (Date.now() - started < 120000) {
+      const response = await fetch(`/models/refresh-tasks/${taskId}`, {
+        headers: {"X-Requested-With": "fetch"},
+      });
+      if (!response.ok) {
+        throw new Error("读取探测状态失败");
+      }
+      const task = await response.json();
+      if (task.status === "done") return;
+      if (task.status === "failed") {
+        throw new Error(task.error || "模型探测失败");
+      }
+      await delay(pollDelayMs);
+    }
+    throw new Error("模型探测超时");
+  }
+
+  async function postModelRefresh(form) {
+    const button = form.querySelector("button");
+    setProbeState(form, true);
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: {"X-Requested-With": "fetch"},
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      const payload = await response.json();
+      await waitForProbeTask(payload.task_id);
+      await reloadModels();
+      if (button) {
+        button.textContent = "已更新";
+        await delay(450);
+      }
+    } finally {
+      setProbeState(form, false);
+    }
+  }
+
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest("[data-async-model-refresh]");
+    if (!form) return;
+    event.preventDefault();
+    try {
+      await postModelRefresh(form);
+    } catch (error) {
+      alert(error.message || "操作失败");
+    }
+  });
+</script>
+{% endblock %}

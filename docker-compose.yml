@@ -1,0 +1,15 @@
+name: channel-balance-monitor
+
+services:
+  balance-monitor:
+    build: .
+    container_name: channel-balance-monitor
+    ports:
+      - "8000:8000"
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET}
+      DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

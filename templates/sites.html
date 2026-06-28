@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% set title = "站点管理" %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>站点信息监控</h1>
+  </div>
+  <div class="actions page-actions">
+    <form method="post" action="/settings/refresh-interval" class="global-interval-form" data-async-global-interval>
+      <label>
+        整体刷新间隔（分钟）
+        <input
+          name="refresh_interval_minutes"
+          type="number"
+          min="1"
+          max="1440"
+          required
+          value="{{ global_refresh_interval }}"
+        >
+      </label>
+      <button type="submit" class="primary">保存</button>
+    </form>
+    <a class="button-link primary add-site-btn" href="/sites/new">新增站点</a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">筛选站点</h2>
+      <p class="panel-note">按类型、状态和关键字定位渠道。</p>
+    </div>
+  </div>
+  <div class="filterbar">
+    <label>
+      关键字
+      <input id="keywordFilter" type="search" placeholder="站点、接口、备注">
+    </label>
+    <label>
+      类型
+      <select id="typeFilter">
+        <option value="">全部类型</option>
+        <option value="newapi">newapi</option>
+        <option value="sub2">sub2</option>
+      </select>
+    </label>
+    <label>
+      状态
+      <select id="statusFilter">
+        <option value="">全部状态</option>
+        <option value="ok">正常</option>
+        <option value="auth_failed">认证失败</option>
+        <option value="unreachable">无法连接</option>
+        <option value="error">error</option>
+      </select>
+    </label>
+    <button class="btn" id="clearFiltersBtn" type="button">重置</button>
+  </div>
+</section>
+
+<section class="card" style="margin-top: var(--space-4);">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">站点列表</h2>
+      <p class="panel-note"><span id="visibleCount">{{ sites|length }}</span> 个结果</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table aria-label="站点列表">
+      <thead>
+        <tr>
+          <th>名称</th>
+          <th>类型</th>
+          <th>地址</th>
+          <th>API Key</th>
+          <th>状态</th>
+          <th>备注</th>
+          <th style="text-align: right;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="siteRows">
+        {% for site in sites %}
+        <tr data-type="{{ site.type }}" data-status="{{ 'ok' if site.enabled else 'unknown' }}" data-keywords="{{ (site.name ~ ' ' ~ site.type ~ ' ' ~ site.base_url ~ ' ' ~ (site.notes or '')) | lower }}">
+          <td>
+            <div class="cell-site">
+              <span class="site-name">{{ site.name }}</span>
+              <span class="site-url">{{ site.base_url }}</span>
+            </div>
+          </td>
+          <td><span class="pill pill-{{ site.type }}">{{ site.type }}</span></td>
+          <td><a class="ext-link" href="{{ site.base_url }}" target="_blank" rel="noopener">{{ site.base_url }}</a></td>
+          <td class="mono">{{ api_key_masks[site.id] }}</td>
+          <td>
+            {% if site.enabled %}
+              <span class="status status-ok"><span class="status-dot"></span>启用</span>
+            {% else %}
+              <span class="status status-unknown"><span class="status-dot"></span>禁用</span>
+            {% endif %}
+          </td>
+          <td class="summary">{{ site.notes or "-" }}</td>
+          <td class="actions">
+            <a class="button-link secondary" href="{{ site.base_url }}" target="_blank" rel="noopener">登录</a>
+            <a class="button-link secondary" href="/sites/{{ site.id }}/edit">编辑</a>
+            <form method="post" action="/sites/{{ site.id }}/delete" class="inline-form" onsubmit="return confirm('确认删除这个站点？')">
+              <button type="submit" class="danger">删除</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty">还没有站点。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="empty-state" id="emptyState">没有匹配的站点，请调整筛选条件。</div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const toast = document.querySelector("#toast");
+  const keywordFilter = document.querySelector("#keywordFilter");
+  const typeFilter = document.querySelector("#typeFilter");
+  const statusFilter = document.querySelector("#statusFilter");
+  const visibleCount = document.querySelector("#visibleCount");
+  const emptyState = document.querySelector("#emptyState");
+  const rows = Array.from(document.querySelectorAll("#siteRows tr"));
+
+  function showToast(message) {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("show");
+    window.setTimeout(() => toast.classList.remove("show"), 1600);
+  }
+
+  function applyFilters() {
+    const keyword = `${keywordFilter?.value || ""}`.trim().toLowerCase();
+    const type = typeFilter?.value || "";
+    const status = statusFilter?.value || "";
+    let count = 0;
+
+    rows.forEach((row) => {
+      const matchKeyword = !keyword || row.dataset.keywords.includes(keyword);
+      const matchType = !type || row.dataset.type === type;
+      const matchStatus = !status || row.dataset.status === status;
+      const visible = matchKeyword && matchType && matchStatus;
+      row.classList.toggle("is-hidden", !visible);
+      if (visible) count += 1;
+    });
+
+    if (visibleCount) visibleCount.textContent = String(count);
+    if (emptyState) emptyState.style.display = count ? "none" : "block";
+  }
+
+  [keywordFilter, typeFilter, statusFilter].forEach((control) => {
+    if (!control) return;
+    control.addEventListener("input", applyFilters);
+    control.addEventListener("change", applyFilters);
+  });
+
+  document.querySelector("#clearFiltersBtn")?.addEventListener("click", () => {
+    if (keywordFilter) keywordFilter.value = "";
+    if (typeFilter) typeFilter.value = "";
+    if (statusFilter) statusFilter.value = "";
+    applyFilters();
+  });
+
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest("[data-async-global-interval]");
+    if (!form) return;
+    event.preventDefault();
+
+    const button = form.querySelector("button");
+    const originalText = button?.textContent || "";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "保存中";
+    }
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: {"X-Requested-With": "fetch"},
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      const intervalInput = form.querySelector('input[name="refresh_interval_minutes"]');
+      if (intervalInput) {
+        localStorage.setItem("global_refresh_interval_minutes", intervalInput.value);
+      }
+      showToast("刷新间隔已保存");
+    } catch (error) {
+      alert(error.message || "保存失败");
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  });
+
+  applyFilters();
+</script>
+{% endblock %}

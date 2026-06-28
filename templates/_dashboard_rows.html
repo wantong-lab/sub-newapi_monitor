@@ -1,0 +1,44 @@
+{% for row in rows %}
+{% set site = row.site %}
+{% set snap = row.latest_snapshot %}
+<tr data-site-id="{{ site.id }}" data-status="{{ snap.status if snap else 'pending' }}"{% if snap and snap.balance_value is not none %} data-balance="{{ snap.balance_value }}"{% endif %}>
+  <td>
+    <div class="cell-site">
+      <span class="site-name">{{ site.name }}</span>
+      <span class="site-url">{{ site.base_url }}</span>
+    </div>
+  </td>
+  <td><span class="pill pill-{{ site.type }}">{{ site.type }}</span></td>
+  <td class="cell-balance">
+    {% if snap and snap.balance_value is not none %}
+      <span class="mono balance">{{ "%.6g"|format(snap.balance_value) }}</span>
+    {% else %}
+      <span class="muted">未知</span>
+    {% endif %}
+  </td>
+  <td>
+    {% if snap %}
+      <span class="status status-{{ snap.status }}"><span class="status-dot"></span>{{ snap.status }}</span>
+    {% else %}
+      <span class="status status-unknown"><span class="status-dot"></span>pending</span>
+    {% endif %}
+  </td>
+  <td class="mono time">{{ format_checked_at(snap.checked_at) if snap else "尚未刷新" }}</td>
+  <td class="summary">
+    {% if snap %}
+      {{ snap.raw_summary or snap.error_message or "-" }}
+    {% else %}
+      -
+    {% endif %}
+  </td>
+  <td>
+    <form method="post" action="/sites/{{ site.id }}/refresh" class="inline-form" data-async-refresh>
+      <button type="submit" class="btn btn-refresh secondary">刷新</button>
+    </form>
+  </td>
+</tr>
+{% else %}
+<tr>
+  <td colspan="7" class="empty">还没有站点，先去添加一个。</td>
+</tr>
+{% endfor %}

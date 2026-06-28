@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set title = "新增站点" if mode == "new" else "编辑站点" %}
+{% set values = form if form is defined else site %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>{{ "新增站点" if mode == "new" else "编辑站点" }}</h1>
+    <p class="lead">填写站点名称、类型、地址和 API Key。保存后会进入下一轮自动刷新。</p>
+  </div>
+</section>
+
+{% if error %}
+  <p class="error banner">{{ error }}</p>
+{% endif %}
+
+<form method="post" action="{{ '/sites' if mode == 'new' else '/sites/' ~ site.id }}" class="form-card">
+  <label>
+    站点名称
+    <input name="name" required value="{{ values.name if values else '' }}">
+  </label>
+
+  <label>
+    站点类型
+    <select name="type" required>
+      {% set selected_type = values.type if values else 'newapi' %}
+      <option value="newapi" {% if selected_type == "newapi" %}selected{% endif %}>newapi</option>
+      <option value="sub2" {% if selected_type == "sub2" %}selected{% endif %}>sub2</option>
+    </select>
+  </label>
+
+  <label>
+    站点地址
+    <input name="base_url" required placeholder="https://example.com" value="{{ values.base_url if values else '' }}">
+    <span class="muted">完整地址，包含 https://，无需结尾斜杠。</span>
+  </label>
+
+  <label>
+    API Key
+    <input name="api_key" {% if mode == 'new' %}required{% endif %} placeholder="{{ api_key_mask or 'sk-...' }}" value="">
+    <span class="muted">{% if mode == 'new' %}以 sk- 开头的密钥，加密保存。{% else %}留空将沿用当前密钥。{% endif %}</span>
+  </label>
+
+  <label class="checkbox-line">
+    {% set is_enabled = values.enabled if values else true %}
+    <input type="checkbox" name="enabled" {% if is_enabled %}checked{% endif %}>
+    启用定时刷新
+  </label>
+
+  <label>
+    备注
+    <textarea name="notes" rows="4">{{ values.notes if values else '' }}</textarea>
+  </label>
+
+  <div class="form-actions">
+    <button type="submit" class="primary">{{ "创建" if mode == "new" else "保存" }}</button>
+    <a class="button-link secondary" href="/sites">取消</a>
+  </div>
+</form>
+{% endblock %}

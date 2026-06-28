@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{ title or "渠道余额监控" }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}?v=20260628-probe-button">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="/" aria-label="渠道监控首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 13h3l2.5 6 4-14 2.5 8H21"></path>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">渠道监控</span>
+          <span class="brand-sub">Balance Ops</span>
+        </span>
+      </a>
+
+      <nav class="nav-group" aria-label="功能菜单">
+        <a class="nav-link {{ 'active' if request.url.path == '/' else '' }}" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 13h6V4H4v9Zm10 7h6V4h-6v16ZM4 20h6v-4H4v4Z"></path>
+          </svg>
+          仪表盘
+        </a>
+        <a class="nav-link {{ 'active' if request.url.path.startswith('/sites') else '' }}" href="/sites">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"></path>
+            <path d="m4 7 8 4 8-4M12 11v10"></path>
+          </svg>
+          站点信息
+        </a>
+        <a class="nav-link {{ 'active' if request.url.path.startswith('/models') else '' }}" href="/models">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M5 8h14M5 16h14"></path>
+            <path d="M8 5v6m8-6v6M10 13v6m6-6v6"></path>
+          </svg>
+          渠道模型监控
+        </a>
+        <a class="nav-link {{ 'active' if request.url.path.startswith('/model-configs') else '' }}" href="/model-configs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 7h10M4 17h10"></path>
+            <path d="M17 5v4M19 7h-4M17 15v4M19 17h-4"></path>
+          </svg>
+          模型配置
+        </a>
+        <a class="nav-link {{ 'active' if request.url.path.startswith('/notifications') else '' }}" href="/notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3a5 5 0 0 0-5 5v3c0 1.2-.5 2.3-1.4 3.1L4 15h16l-1.6-1.9A4.8 4.8 0 0 1 17 10V8a5 5 0 0 0-5-5Z"></path>
+            <path d="M9.5 18a2.5 2.5 0 0 0 5 0"></path>
+          </svg>
+          通知配置
+        </a>
+      </nav>
+
+      <div class="sidebar-card">
+        <strong>通知与监控分离</strong>
+        <span>站点页只管站点，通知配置单独维护。</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="user-chip">
+          <span class="mono" id="last-sync">页面已就绪</span>
+          <span class="avatar" aria-hidden="true">管</span>
+          <form method="post" action="/logout" class="inline-form">
+            <button type="submit" class="ghost">退出</button>
+          </form>
+        </div>
+      </header>
+
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite">操作已完成</div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

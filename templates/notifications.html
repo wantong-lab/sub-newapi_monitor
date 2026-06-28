@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% set title = "通知配置" %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">通知配置</p>
+    <h1>配置钉钉机器人通知。</h1>
+    <p class="lead">这里保存站点余额告警的通知参数，后续可直接接到刷新失败、低余额和异常站点的告警流。</p>
+  </div>
+</section>
+
+{% if error %}
+  <p class="error banner">{{ error }}</p>
+{% endif %}
+
+<div class="dashboard-grid">
+  <form method="post" action="/notifications" class="form-card">
+    <label>
+      通知开关
+      <select name="enabled">
+        <option value="0" {% if not settings.enabled %}selected{% endif %}>关闭</option>
+        <option value="1" {% if settings.enabled %}selected{% endif %}>开启</option>
+      </select>
+    </label>
+
+    <label>
+      钉钉机器人 Webhook
+      <input name="webhook_url" value="{{ settings.webhook_url }}" placeholder="https://oapi.dingtalk.com/robot/send?access_token=...">
+    </label>
+
+    <label>
+      加签 Secret
+      <input name="secret" value="{{ settings.secret }}" placeholder="可选">
+    </label>
+
+    <label>
+      备注
+      <textarea name="extra" rows="4" placeholder="例如：通知群、接收人或告警级别">{{ settings.extra }}</textarea>
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="primary">保存通知配置</button>
+      <a class="button-link secondary" href="/sites">返回站点信息</a>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">当前状态</h2>
+          <p class="panel-note">仅保存本地配置，不会自动发送外网请求。</p>
+        </div>
+      </div>
+      <div class="alert-list">
+        <article class="alert-item">
+          <div class="alert-icon {% if settings.enabled %}warn{% else %}bad{% endif %}">!</div>
+          <div>
+            <div class="alert-title">{{ "通知已开启" if settings.enabled else "通知未开启" }}</div>
+            <p class="alert-copy">钉钉机器人参数会保存在本地 SQLite 中。</p>
+            <div class="alert-meta">notifications.dingtalk</div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

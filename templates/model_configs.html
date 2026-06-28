@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% set title = "模型配置" %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>模型配置</h1>
+  </div>
+  <div class="actions page-actions">
+    <form method="post" action="/settings/model-probe-interval" class="global-interval-form">
+      <label>
+        模型探测间隔（秒）
+        <input name="refresh_interval_seconds" type="number" min="10" max="86400" required value="{{ probe_interval }}">
+      </label>
+      <button type="submit" class="primary">保存</button>
+    </form>
+    <a class="button-link primary add-site-btn" href="/model-configs/new">新增配置</a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">已配置模型</h2>
+      <p class="panel-note">{{ configs|length }} 条配置 · 绑定已有站点并复用 API Key。</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table aria-label="模型配置列表">
+      <thead>
+        <tr>
+          <th>模型</th>
+          <th>分组</th>
+          <th>渠道</th>
+          <th>倍率</th>
+          <th>Key 来源</th>
+          <th>状态</th>
+          <th>排序</th>
+          <th style="text-align: right;">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in configs %}
+        <tr>
+          <td class="mono">{{ item.config.model_name }}</td>
+          <td>{{ item.config.group_name }}</td>
+          <td>
+            {% if item.site %}
+              <div class="cell-site">
+                <span class="site-name">{{ item.site.name }}</span>
+                <span class="site-url">{{ item.site.base_url }}</span>
+              </div>
+            {% else %}
+              <span class="status status-error">站点已删除</span>
+            {% endif %}
+          </td>
+          <td><span class="rate-chip">{{ item.config.rate_label }} 倍率</span></td>
+          <td>
+            {% if item.config.api_key_encrypted %}
+              <span class="status status-ok"><span class="status-dot"></span>专用 Key</span>
+            {% else %}
+              <span class="status status-unknown"><span class="status-dot"></span>站点 Key</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if item.config.enabled %}
+              <span class="status status-ok"><span class="status-dot"></span>启用</span>
+            {% else %}
+              <span class="status status-unknown"><span class="status-dot"></span>禁用</span>
+            {% endif %}
+          </td>
+          <td class="mono">{{ item.config.sort_order }}</td>
+          <td class="actions">
+            <a class="button-link secondary" href="/model-configs/{{ item.config.id }}/edit">编辑</a>
+            <form method="post" action="/model-configs/{{ item.config.id }}/delete" class="inline-form" onsubmit="return confirm('确认删除这个模型配置？')">
+              <button type="submit" class="danger">删除</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty">还没有模型配置。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" style="margin-top: var(--space-4);">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">未配置站点</h2>
+      <p class="panel-note">这些站点还没有绑定任何模型探测配置。</p>
+    </div>
+  </div>
+  <div class="unconfigured-list">
+    {% for site in unconfigured_sites %}
+      <div class="unconfigured-item">
+        <div>
+          <strong>{{ site.name }}</strong>
+          <span class="mono">{{ site.base_url }}</span>
+        </div>
+        <a class="button-link secondary" href="/model-configs/new">配置模型</a>
+      </div>
+    {% else %}
+      <p class="empty">所有站点都已配置模型探测。</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
